@@ -31,6 +31,7 @@ const boards=n=>C.boards.map((b,i)=>({...b,i})).filter(b=>b.n===n);
 const boardHTML=b=>`<figure><button data-board="${b.i}" aria-label="Open board: ${esc(b.title)}"><img loading="lazy" src="${b.img}" alt=""></button><figcaption>${esc(b.title)} <span class="soft sm">${b.date}</span></figcaption></figure>`;
 const pRow=p=>{const s=sc(p);return `<li><a href="#p-${p.n}"><b>${p.n}. ${p.name}</b><span class="r">${s==null?p.status:s+'/10'}</span><small>${p.level}. ${p.tests}</small><small class="r">${s==null?'':p.status}</small></a></li>`};
 function next(ps){return ps.filter(p=>p.status==='Retry').sort((a,b)=>sc(a)-sc(b))[0]||ps.find(p=>p.status==='In progress')||ps.find(p=>p.status==='Not started')||ps[0]}
+const mines=h=>(h.match(/class="qa mine"/g)||[]).length;let onlyMine=false;
 const V={
 home(){
   const ps=C.problems.map(prob),done=ps.filter(p=>sc(p)>=7).length,n=next(ps),s=sc(n),k=C.cards.filter(known).length;
@@ -42,6 +43,8 @@ home(){
   <div class="row"><a class="btn pri" href="#p-${n.n}">Open problem</a><a class="btn" href="#mock">Start a timed mock</a></div>
   ${un.length?`<h3>Mocks without a score</h3><p>You marked these in progress. Open one to add a score.</p><ul class="list">${un.map(p=>`<li><a href="#p-${p.n}"><b>${p.name}</b><span class="r">Add score</span></a></li>`).join('')}</ul>`:''}</div>
   <div><h2>Keep revising</h2><ul class="list">
+  ${C.problems.some(p=>p.talk&&mines(p.talk))?'<li><a href="#asked"><b>Questions you asked</b><span class="r">With answers</span></a></li>':''}
+  ${C.docs.some(d=>d.id==='guide')?'<li><a href="#s-guide-my-confusions-cleared"><b>Doubts cleared</b><span class="r">I thought / actually</span></a></li>':''}
   <li><a href="#cards"><b>Flashcards</b><span class="r">${k} of ${C.cards.length} known</span></a></li>
   <li><a href="#roadmap-concepts"><b>Concept checklist</b><span class="r">${t} of ${all.length} ticked</span></a></li>
   <li><a href="#mock-help"><b>What to say when stuck</b><span class="r">Phrases</span></a></li>
@@ -66,13 +69,18 @@ roadmap(sub){
 p(n){
   const p=prob(C.problems[n-1]),b=boards(n);
   const head=id=>{const d=C.docs.find(d=>id.startsWith('s-'+d.id+'-'));const h=new DOMParser().parseFromString(d.html,'text/html').getElementById(id);return `<li><a href="#${id}"><b>${esc(h?.textContent)}</b><span class="r">${d.title}</span></a></li>`};
-  return `<section class="band mint"><p><a href="#roadmap">Roadmap</a></p><h1>${p.name}</h1><p style="margin:14px auto 0">${p.level}. Tests: ${p.tests}.</p></section>
+  return `<section class="band mint"><p><a href="#roadmap">Roadmap</a></p><h1>${p.name}</h1><p style="margin:14px auto 0">${p.level}. Tests: ${p.tests}.</p>${p.talk?`<p style="margin:16px auto 0"><a class="btn" style="color:var(--ink)" href="#p-${n}-talk">${C.talkTitle}</a></p>`:''}</section>
   <section class="band"><div class="two"><div><h2>${b.length?'Boards':'No board yet'}</h2>${b.length?`<div class="boards">${b.map(boardHTML).join('')}</div>`:'<p>You have not mocked this one. Start with the timer, then log your score here.</p>'}
   ${p.read?`<h2 style="margin-top:36px">Read</h2><ul class="list">${p.read.map(head).join('')}</ul>`:''}</div>
   <div><h2>Log a mock</h2><div style="display:grid;gap:14px"><label class="f">Status<select id="ps">${['Not started','In progress','Retry','Done'].map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></label>
   <label class="f">Score out of 10<input id="pc" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="${esc(p.score??'')}"></label>
   <label class="f">Weak spot to fix<textarea id="pw" rows="4">${esc(p.weak)}</textarea></label></div>
-  <p class="soft sm" style="margin-top:12px">${p.when?esc(p.when)+'. ':''}Changes save in this browser only.</p><a class="btn pri" href="#mock" data-pick="${n}">Mock this problem</a></div></div></section>`},
+  <p class="soft sm" style="margin-top:12px">${p.when?esc(p.when)+'. ':''}Changes save in this browser only.</p><a class="btn pri" href="#mock" data-pick="${n}">Mock this problem</a></div></div></section>
+  <section class="band" id="p-${n}-talk"><h2 class="hd">${C.talkTitle}</h2>${p.talk?`${mines(p.talk)?`<div class="row" style="margin-bottom:20px"><button data-mine="0" class="${onlyMine?'':'on'}">Everything</button><button data-mine="1" class="${onlyMine?'on':''}">Only my questions (${mines(p.talk)})</button></div>`:''}<div class="scroll links" id="tk">${[...p.talk.matchAll(/<h3 id="([^"]+)">(.*?)<\/h3>/g)].map(m=>`<a href="#${m[1]}">${m[2]}</a>`).join('')}</div><div class="doc talk ${onlyMine&&mines(p.talk)?'only':''}">${p.talk}</div>`:'<p>Nothing here yet. This problem has not been discussed.</p>'}</section>`},
+asked(){
+  const g=C.problems.filter(p=>p.talk&&mines(p.talk)).map(p=>[p.name,'#p-'+p.n,p.talk]),d=C.docs.find(d=>d.id==='guide');
+  if(d)for(const s of d.html.split(/(?=<h2 )/))if(/^<h2 id="[^"]*caching-warm/.test(s))g.push(['Caching warm-up','#'+s.match(/id="([^"]+)/)[1],s]);
+  return `<section class="band"><h1>Questions you asked</h1><p style="margin:14px auto 24px">${g.reduce((a,x)=>a+mines(x[2]),0)} questions and doubts from your mocks, with the clear answers. Tap one to open it.</p>${g.map(x=>`<h2 style="margin-top:44px"><a href="${x[1]}">${x[0]}</a></h2><div class="talk ask">${[...new DOMParser().parseFromString(x[2],'text/html').querySelectorAll('.mine')].map(e=>{const h=e.querySelector('h4'),t=h.innerHTML;h.remove();e.querySelector('.who')?.remove();return `<details><summary>${t}</summary>${e.innerHTML}</details>`}).join('')}</div>`).join('')}</section>`},
 mock(){
   const pick=L.get('pick',next(C.problems.map(prob)).n);
   return `<section class="band mint"><div class="row sp"><h1>45-minute mock</h1><label class="f" style="flex:0 1 320px">Problem<select id="mp" style="color:var(--ink)">${C.problems.map(p=>`<option value="${p.n}" ${p.n===+pick?'selected':''}>${p.name}</option>`).join('')}</select></label></div>
@@ -109,10 +117,12 @@ function est(){
   $('#eo').innerHTML=[['Requests a day',n(r)],['Average QPS',n(q)],['Peak QPS',n(q*3)],['Storage a year',b(by)]].map(x=>`<tr><td>${x[0]}</td><td style="text-align:right;font-weight:700">${x[1]}</td></tr>`).join('');
   L.set('est',['ed','ea','eb'].map(i=>$('#'+i).value));
 }
+const secs=(n,w,to)=>{const h=n.querySelector('h3');for(const q of n.querySelectorAll('.qa'))idx.push({t:q.querySelector('h4').textContent,x:[...q.children].filter(e=>!e.matches('h4,.who')).map(e=>e.textContent).join(' '),h:'#'+(q.querySelector('h4').id||h?.id||to?.slice(1)),w});const c=n.cloneNode(true);c.querySelectorAll('.qa').forEach(e=>e.remove());c.querySelectorAll('td,th,li,h3').forEach(e=>e.append(' '));if(c.textContent.trim())idx.push({t:h?h.textContent:'Summary',x:c.textContent,h:h?'#'+h.id:to,w})};
 let idx;function index(){
   if(idx)return idx;idx=C.cards.map(c=>({t:strip(c.q),x:strip(c.a+' '+c.w),h:'#cards',w:'Card'}));
   C.boards.forEach(b=>idx.push({t:C.problems[b.n-1].name+': '+b.title,x:'',h:'#p-'+b.n,w:'Board'}));
-  for(const d of C.docs){const D=new DOMParser().parseFromString(d.html,'text/html');let cur=null;for(const n of D.body.children){if(/^H[23]$/.test(n.tagName)){cur={t:n.textContent,x:'',h:'#'+n.id,w:d.title};idx.push(cur)}else if(cur)cur.x+=' '+[...n.querySelectorAll('td,th,li')].reduce((s,c)=>(c.append(' '),s),'')+n.textContent}}
+  for(const d of C.docs){const D=new DOMParser().parseFromString(d.html,'text/html');let cur=null;for(const n of D.body.children){if(n.matches('section.t')){secs(n,d.title,cur?.h);continue}if(/^H[23]$/.test(n.tagName)){cur={t:n.textContent,x:'',h:'#'+n.id,w:d.title};idx.push(cur)}else if(cur)cur.x+=' '+[...n.querySelectorAll('td,th,li')].reduce((s,c)=>(c.append(' '),s),'')+n.textContent}}
+  for(const p of C.problems)if(p.talk)new DOMParser().parseFromString(p.talk,'text/html').querySelectorAll('section.t').forEach(n=>secs(n,strip(p.name),'#p-'+p.n));
   return idx}
 function find(){
   const q=$('#lq').value.trim().toLowerCase();L.set('lq',$('#lq').value);
@@ -123,13 +133,14 @@ function find(){
 }
 function draw(){
   const h=location.hash.slice(1)||'home';let m,tab,anchor;
-  if(m=h.match(/^p-(\d+)$/)){tab='roadmap';app.innerHTML=V.p(Math.min(18,Math.max(1,+m[1])))}
+  if(m=h.match(/^p-(\d+)(-.+)?$/)){tab='roadmap';const n=Math.min(18,Math.max(1,+m[1]));if(!m[2]||app.dataset.p!=n||!$('.talk'))app.innerHTML=V.p(n);if(m[2])anchor=h}
+  else if(h==='asked'){tab='library';app.innerHTML=V.asked()}
   else if(m=h.match(/^doc-(\w+)$/)){tab='library';app.innerHTML=V.doc(m[1])}
   else if(m=h.match(/^s-([a-z]+)-/)){tab='library';if(app.dataset.doc!==m[1]||!$('.doc'))app.innerHTML=V.doc(m[1]);anchor=h}
   else if(m=h.match(/^roadmap-(\w+)$/)){tab='roadmap';app.innerHTML=V.roadmap(m[1])}
   else if(h==='mock-help'){tab='mock';app.innerHTML=V.mock();anchor=h}
   else{tab=['home','cards','roadmap','mock','library'].includes(h)?h:'home';app.innerHTML=V[tab]()}
-  app.dataset.doc=(h.match(/^(?:doc|s)-([a-z]+)/)||[])[1]||'';
+  app.dataset.p=(h.match(/^p-(\d+)/)||[])[1]||'';app.dataset.doc=(h.match(/^(?:doc|s)-([a-z]+)/)||[])[1]||'';
   $$('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $$('.stack td').forEach(c=>c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||'');
   $$('.doc [data-ck]').forEach(e=>e.checked=!!saved[e.dataset.ck]?.v);
@@ -146,7 +157,8 @@ let zoom=1;const Z=()=>{const i=$('#bimg');i.style.width=Math.round($('#box').cl
 function open(b){const x=$('#box');$('#bimg').src=b.img;$('#bimg').alt=b.title;$('#bt').textContent=b.title;x.showModal();zoom=innerWidth<700?2.4:1;Z()}
 app.addEventListener('click',e=>{
   const t=e.target.closest('button,a,#card');if(!t)return;const f=L.get('cf',{deck:'terms',only:false}),re=()=>{const y=scrollY;draw();scrollTo(0,y)};
-  if(t.dataset.board)open(C.boards[t.dataset.board]);
+  if(t.dataset.mine){onlyMine=t.dataset.mine==='1';$$('[data-mine]').forEach(b=>b.classList.toggle('on',b===t));$('.talk').classList.toggle('only',onlyMine)}
+  else if(t.dataset.board)open(C.boards[t.dataset.board]);
   else if(t.dataset.deck){L.set('cf',{...f,deck:t.dataset.deck});L.set('ci',0);show=false;re()}
   else if(t.dataset.step)jump(starts[t.dataset.step]);
   else if(t.dataset.pick){L.set('pick',+t.dataset.pick)}
@@ -163,11 +175,11 @@ app.addEventListener('click',e=>{
 app.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ck)save(t.dataset.ck,{v:t.checked});
   if(t.id==='mp'){L.set('pick',+t.value);prompt()}
-  if(/^p[swc]$/.test(t.id)){const n=+location.hash.slice(3),pc=$('#pc');let s=pc.value===''?null:Math.min(10,Math.max(0,+pc.value));if(s!=null)pc.value=s;
+  if(/^p[swc]$/.test(t.id)){const n=parseInt(location.hash.slice(3)),pc=$('#pc');let s=pc.value===''?null:Math.min(10,Math.max(0,+pc.value));if(s!=null)pc.value=s;
     if(t.id==='pc'&&s!=null)$('#ps').value=s>=7?'Done':'Retry';
     save('p_'+n,{status:$('#ps').value,score:s,weak:$('#pw').value,when:'You updated this '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})});note('Saved')}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='lq')find();if(/^e[dab]$/.test(t.id))est();if(t.id==='cq'){const q=t.value.toLowerCase();$$('#cl li').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(q))}});
 addEventListener('keydown',e=>{if(!$('#card')||typing()||e.target.closest?.('button,a'))return;if(e.key===' '){e.preventDefault();show=!show;draw()}if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)});
 $('#bx').onclick=()=>$('#box').close();$('#bi').onclick=()=>{zoom=Math.min(6,zoom*1.4);Z()};$('#bo').onclick=()=>{zoom=Math.max(.5,zoom/1.4);Z()};
-fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;route();addEventListener('hashchange',route);sync().catch(()=>{})}).catch(()=>{app.innerHTML='<div class="band"><h1>HLD interview prep</h1><p>Your notes did not load. Check your connection and open the page again.</p></div>'});
+fetch('content.json?v=2').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;route();addEventListener('hashchange',route);sync().catch(()=>{})}).catch(()=>{app.innerHTML='<div class="band"><h1>HLD interview prep</h1><p>Your notes did not load. Check your connection and open the page again.</p></div>'});
 }

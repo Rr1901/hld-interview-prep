@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>HLD interview prep: system design practice</title>
-<meta name="description" content="Practise high-level system design interviews: 62 flashcards, 18 design problems, 11 architecture diagrams and a timed 45-minute mock.">
+<meta name="description" content="Practise high-level system design interviews: 62 flashcards, 18 design problems, 11 architecture diagrams, worked answers with questions and a timed 45-minute mock.">
 <meta property="og:title" content="HLD interview prep">
-<meta property="og:description" content="Practise high-level system design interviews: 62 flashcards, 18 design problems, 11 architecture diagrams and a timed 45-minute mock.">
+<meta property="og:description" content="Practise high-level system design interviews: 62 flashcards, 18 design problems, 11 architecture diagrams, worked answers with questions and a timed 45-minute mock.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#b8f5d0">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -57,6 +57,10 @@ dialog[open]{display:flex;flex-direction:column}dialog .bar{display:flex;gap:8px
 dialog .pan{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}dialog img{display:block;max-width:none}
 .clock{font:700 clamp(56px,14vw,120px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
 .steps{display:flex;gap:3px;margin:18px 0}.steps button{min-height:44px;padding:0;border:0;border-top:8px solid;border-radius:0;opacity:.35;background:none;color:inherit;font-size:14px;justify-content:flex-start;align-items:flex-start;padding-top:4px}.steps .on{opacity:1}
+.talk>*{max-width:900px}.hd{margin-bottom:18px}#tk{max-width:1240px}.t+.t{margin-top:44px}.talk h3{font-size:24px;margin:0 0 14px;padding-top:14px;border-top:1.5px solid var(--ink)}h4{font:600 18px/1.35 "Space Grotesk",Inter,sans-serif;margin:0 0 8px;text-wrap:pretty}
+.doc>.t{max-width:900px}.doc .t>h3{font-size:22px}.qa{padding:18px 0;border-bottom:1px solid var(--line)}.qa>:last-child{margin-bottom:0}.who{font-size:14px;font-weight:600;color:var(--soft);margin:0 0 4px}.mine>.who{background:var(--mint);color:var(--onmint);width:max-content;padding:1px 8px;border-radius:3px}
+.only .t:not(:has(.mine)),.only .t>:not(h3,.mine){display:none}
+details{border-bottom:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}details[open]{padding-bottom:16px}
 mark{background:var(--mint);color:var(--onmint)}
 #save{position:fixed;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;font-size:14px;z-index:9}#save:empty{display:none}
 @media(min-width:900px){.two{grid-template-columns:3fr 2fr}}
@@ -67,5 +71,5 @@ mark{background:var(--mint);color:var(--onmint)}
 <main id="app"><div class="band"><h1>HLD interview prep</h1><p>Loading your notes.</p></div></main>
 <div id="save" role="status"></div>
 <dialog id="box" aria-label="Board"><div class="bar"><button id="bx">Close</button><button id="bo" aria-label="Zoom out">−</button><button id="bi" aria-label="Zoom in">+</button><b id="bt"></b></div><div class="pan"><img id="bimg" alt=""></div></dialog>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body></html>
